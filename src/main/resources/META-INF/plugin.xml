@@ -1,7 +1,7 @@
 <idea-plugin>
     <id>com.diffdb.schema-compare</id>
     <name>DiffDB — Schema Compare &amp; Migration SQL</name>
-    <version>1.0.2</version>
+    <version>1.0.4</version>
     <vendor email="1545649070@qq.com" url="https://github.com/yangli-stu/diff-db">Bowen</vendor>
 
     <description><![CDATA[
@@ -31,6 +31,8 @@
 
     <change-notes><![CDATA[
         <ul>
+            <li>1.0.3 — DDL now includes ALGORITHM/LOCK options (INPLACE, NONE, INSTANT) and
+                SET SESSION lock_wait_timeout to avoid DML lock contention; MySQL 5.7/8.0 version selector</li>
             <li>1.0.2 — Optimized icon for tool window and marketplace</li>
             <li><b>1.0.1</b>
                 <ul>
