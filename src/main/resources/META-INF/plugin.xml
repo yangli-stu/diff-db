@@ -1,41 +1,47 @@
 <idea-plugin>
     <id>com.diffdb.schema-compare</id>
-    <name>DiffDB</name>
+    <name>DiffDB — Schema Compare &amp; Migration SQL</name>
     <version>1.0.2</version>
     <vendor email="1545649070@qq.com" url="https://github.com/yangli-stu/diff-db">Bowen</vendor>
 
     <description><![CDATA[
-        <p><b>DiffDB</b> compares the schema of two databases (MySQL / PostgreSQL),
-        directly or over an SSH tunnel, visualizes the differences as a colour-coded
-        table, and generates dialect-aware migration SQL to bring the target in line
-        with the source.</p>
-        <p><b>Read-only & safe:</b> the plugin only reads database metadata
-        (<code>information_schema</code> / <code>pg_catalog</code>). It never executes
-        DDL, DML, or any write operation against your database. Generated SQL is for
-        preview and manual execution only.</p>
+        <p><b>DiffDB</b> is a database schema compare and migration SQL generator for
+        MySQL and PostgreSQL. Compare any two databases directly or over an
+        <b>SSH tunnel</b>, see colour-coded diffs (ADD / DROP / MODIFY), and generate
+        dialect-aware <b>DDL migration scripts</b> to bring your target in line with the source.
+        Works in both <b>Community</b> and Ultimate editions — no JPA, Flyway, or
+        Liquibase project setup required.</p>
+
+        <p><b>Read-only &amp; safe:</b> only reads database metadata
+        (<code>information_schema</code> / <code>pg_catalog</code>). Never executes DDL
+        or writes to your database. All generated SQL is for preview and manual execution.</p>
+
         <ul>
-            <li>Works in both <b>Community</b> and Ultimate editions</li>
-            <li>No JPA / Flyway / Liquibase project setup required</li>
-            <li>Compare any two JDBC databases; export migration SQL</li>
-            <li>SSH tunnel support for remote databases</li>
-            <li>Connection management with import/export via YAML</li>
-            <li>Passwords stored in IntelliJ PasswordSafe (never plain text)</li>
+            <li>Compare <b>MySQL</b> and <b>PostgreSQL</b> schemas: tables, columns,
+                indexes, primary/foreign keys, views</li>
+            <li>Generate <b>dialect-aware migration SQL</b> with correct types, nullable,
+                defaults, and <code>IF EXISTS</code> support</li>
+            <li><b>SSH tunnel</b> support for remote databases with local port forwarding</li>
+            <li>Fast <b>bulk schema reading</b> — diff over SSH in seconds, not minutes</li>
+            <li>Import/export connection profiles via YAML</li>
+            <li>Passwords encrypted in IntelliJ <b>PasswordSafe</b> (never plaintext)</li>
+            <li>Works in <b>Community</b> and Ultimate editions — no JetBrains Ultimate required</li>
         </ul>
     ]]></description>
 
     <change-notes><![CDATA[
         <ul>
-            <li>1.0.2 — Update icon.</li>
-            <li><b>1.0.1 — SSH Performance &amp; Accuracy</b>
+            <li>1.0.2 — Optimized icon for tool window and marketplace</li>
+            <li><b>1.0.1</b>
                 <ul>
-                    <li>Optimized SSH tunnel speed with bulk queries and larger buffers</li>
-                    <li>Fixed MySQL information_schema caching causing phantom diffs</li>
+                    <li>Reduced SSH round-trips from 500+ to ~10 bulk queries (50s → 2s)</li>
+                    <li>Fixed MySQL information_schema cache causing phantom diffs</li>
                     <li>Accurate nullable, default, and column size detection</li>
-                    <li>Backtick-quoted identifiers, DROP TABLE IF EXISTS</li>
-                    <li>Detail tooltip + Source→Target direction label in diff table</li>
+                    <li>Backtick-quoted identifiers and DROP TABLE IF EXISTS</li>
+                    <li>Detail tooltip on hover + Source→Target direction label</li>
                 </ul>
             </li>
-            <li>1.0.0 — Initial release: MySQL/PostgreSQL schema diff + migration SQL + SSH tunnel.</li>
+            <li>1.0.0 — Initial release</li>
         </ul>
     ]]>
     </change-notes>
@@ -55,8 +61,8 @@
     <actions>
         <action id="DiffDb.OpenToolWindow"
                 class="com.diffdb.ui.OpenDiffDbAction"
-                text="DiffDB"
-                description="Open database schema compare tool window">
+                text="DiffDB — Schema Compare"
+                description="Compare two database schemas and generate migration SQL">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
     </actions>

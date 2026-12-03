@@ -30,6 +30,12 @@ public class FastMigrationSqlGenerator implements MigrationSqlGenerator {
         }
         sql.append("\n");
 
+        // Avoid long lock waits on busy tables: fail fast rather than block DML.
+        if (options.isUseLockOptimization()
+                && options.getTargetDatabaseType() == com.diffdb.model.DatabaseType.MYSQL) {
+            sql.append("SET SESSION lock_wait_timeout = 5;\n\n");
+        }
+
         List<String> drops = new ArrayList<>();
         List<String> adds = new ArrayList<>();
         List<String> alters = new ArrayList<>();
@@ -152,7 +158,7 @@ public class FastMigrationSqlGenerator implements MigrationSqlGenerator {
                     .map(FastMigrationSqlGenerator::bt).collect(Collectors.joining(", "));
             String idxType = idx.isUnique() ? "CREATE UNIQUE INDEX " : "CREATE INDEX ";
             indexStmts.add(idxType + bt(idx.getName()) + " ON "
-                    + qualify(table.getName(), options) + " (" + cols + ")");
+                    + qualify(table.getName(), options) + " (" + cols + ")" + indexClause(options));
         }
 
         if (!indexStmts.isEmpty()) {
@@ -177,10 +183,10 @@ public class FastMigrationSqlGenerator implements MigrationSqlGenerator {
                 type = extractAfter(detail, "type:");
             }
             adds.add("ALTER TABLE " + qualify(table, options)
-                    + " ADD COLUMN " + bt(column) + " " + type);
+                    + " ADD COLUMN " + bt(column) + " " + type + alterClause(options, true));
         } else if (category == DiffCategory.UNEXPECTED) {
             drops.add("ALTER TABLE " + qualify(table, options)
-                    + " DROP COLUMN " + bt(column));
+                    + " DROP COLUMN " + bt(column) + alterClause(options, false));
         } else if (category == DiffCategory.CHANGED) {
             String newType = extractAfter(detail, "sqltype:");
             if (newType == null || newType.isEmpty()) {
@@ -213,6 +219,7 @@ public class FastMigrationSqlGenerator implements MigrationSqlGenerator {
                 }
             }
 
+            alter.append(alterClause(options, false));
             alters.add(alter.toString());
         }
     }
@@ -236,12 +243,13 @@ public class FastMigrationSqlGenerator implements MigrationSqlGenerator {
                     .map(String::trim)
                     .map(n -> n.startsWith("`") ? n : bt(n))
                     .collect(Collectors.joining(", "));
+            // CREATE INDEX uses standalone clause (no leading comma)
             adds.add("CREATE INDEX " + bt(index) + " ON "
-                    + qualify(table, options) + " (" + quotedCols + ")");
+                    + qualify(table, options) + " (" + quotedCols + ")" + indexClause(options));
         } else if (category == DiffCategory.UNEXPECTED) {
             // MySQL: ALTER TABLE t DROP INDEX idx (universal, all versions)
             drops.add("ALTER TABLE " + qualify(table, options)
-                    + " DROP INDEX " + bt(index));
+                    + " DROP INDEX " + bt(index) + alterClause(options, false));
         }
     }
 
@@ -289,6 +297,34 @@ public class FastMigrationSqlGenerator implements MigrationSqlGenerator {
     private static String bt(String identifier) {
         if (identifier == null) return "``";
         return "`" + identifier.replace("`", "``") + "`";
+    }
+
+    /**
+     * ALTER TABLE trailing clause to minimize lock contention.
+     * <ul>
+     *   <li>MySQL 8.0 ADD COLUMN: {@code , ALGORITHM=INSTANT}</li>
+     *   <li>MySQL 8.0/5.7 others: {@code , ALGORITHM=INPLACE, LOCK=NONE}</li>
+     *   <li>non-MySQL or disabled: empty</li>
+     * </ul>
+     */
+    private static String alterClause(MigrationOptions options, boolean isAddColumn) {
+        if (!options.isUseLockOptimization()
+                || options.getTargetDatabaseType() != com.diffdb.model.DatabaseType.MYSQL) {
+            return "";
+        }
+        if (isAddColumn && options.getMysqlMajorVersion() >= 8) {
+            return ", ALGORITHM=INSTANT, LOCK=NONE";
+        }
+        return ", ALGORITHM=INPLACE, LOCK=NONE";
+    }
+
+    /** CREATE INDEX trailing clause (no leading comma). */
+    private static String indexClause(MigrationOptions options) {
+        if (!options.isUseLockOptimization()
+                || options.getTargetDatabaseType() != com.diffdb.model.DatabaseType.MYSQL) {
+            return "";
+        }
+        return " ALGORITHM=INPLACE LOCK=NONE";
     }
 
     private static String extractAfter(String detail, String prefix) {

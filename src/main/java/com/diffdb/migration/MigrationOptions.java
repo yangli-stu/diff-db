@@ -19,6 +19,12 @@ public class MigrationOptions {
     /** Target database type so the generator can use dialect-aware syntax (e.g. IF EXISTS). */
     private DatabaseType targetDatabaseType;
 
+    /** MySQL major version for DDL optimization (5 or 8). Default 8. */
+    private int mysqlMajorVersion = 8;
+
+    /** Include LOCK/ALGORITHM clauses to avoid DML lock contention. Default true. */
+    private boolean useLockOptimization = true;
+
     public boolean isIncludeDrops() {
         return includeDrops;
     }
@@ -49,6 +55,22 @@ public class MigrationOptions {
 
     public void setTargetDatabaseType(DatabaseType targetDatabaseType) {
         this.targetDatabaseType = targetDatabaseType;
+    }
+
+    public int getMysqlMajorVersion() {
+        return mysqlMajorVersion;
+    }
+
+    public void setMysqlMajorVersion(int mysqlMajorVersion) {
+        this.mysqlMajorVersion = mysqlMajorVersion;
+    }
+
+    public boolean isUseLockOptimization() {
+        return useLockOptimization;
+    }
+
+    public void setUseLockOptimization(boolean useLockOptimization) {
+        this.useLockOptimization = useLockOptimization;
     }
 
     public static MigrationOptions defaults() {

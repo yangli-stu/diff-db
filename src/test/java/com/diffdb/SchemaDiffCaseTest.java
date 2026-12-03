@@ -138,4 +138,34 @@ class SchemaDiffCaseTest {
                     "After migration, no nullable diffs should remain. Got:\n" + remainingNullable);
         }
     }
+
+    /**
+     * case6: false-positive regression — identical text columns must not diff;
+     * genuine nullable differences must still be detected.
+     */
+    @Test
+    void case6_textColumnNoFalsePositive() throws Exception {
+        SchemaDiffResult diff = SchemaDiffFixture.diffCase("case6");
+
+        // contact_us is identical on both sides → must NOT have any diff on message_content
+        assertFalse(SchemaDiffFixture.hasChangedOn(diff, "Column", "contact_us.message_content"),
+                "identical text column should not produce a MODIFY diff");
+
+        // automation_yt_video.next_attempt_at: source nullable, target NOT NULL → CHANGED
+        assertTrue(SchemaDiffFixture.hasChangedOn(diff, "Column", "automation_yt_video.next_attempt_at"),
+                "nullable difference (NULL vs NOT NULL) should be detected");
+
+        // schedule_task is identical → no diff at all
+        assertFalse(SchemaDiffFixture.hasChangedOn(diff, "Column", "schedule_task.task_type"),
+                "identical column should not produce a diff");
+
+        String sql = SchemaDiffFixture.upgradeSql("case6", false);
+        String lower = sql.toLowerCase();
+        // next_attempt_at should be modified to NULL (source value)
+        assertTrue(lower.contains("modify column") && lower.contains("next_attempt_at"),
+                "Expected MODIFY COLUMN next_attempt_at, got:\n" + sql);
+        // message_content must NOT appear in the SQL
+        assertFalse(lower.contains("message_content"),
+                "message_content should not appear in migration SQL, got:\n" + sql);
+    }
 }

@@ -154,10 +154,12 @@ public class ColumnSnapshot {
         StringBuilder sb = new StringBuilder();
 
         // Compare using normalized SQL types (handles ENUM, CHARACTER VARYING, etc.)
-        String thisSql = this.getSqlType();
-        String otherSql = other.getSqlType();
+        // Case-insensitive on the type keyword: JDBC reports "TEXT" while SHOW COLUMNS
+        // reports "text", which must not produce a spurious diff.
+        String thisSql = typeForCompare(this.getSqlType());
+        String otherSql = typeForCompare(other.getSqlType());
         if (!Objects.equals(thisSql, otherSql)) {
-            append(sb, "type", thisSql, otherSql);
+            append(sb, "type", this.getSqlType(), other.getSqlType());
         }
 
         // Only compare size/digits for types that use them
@@ -208,6 +210,19 @@ public class ColumnSnapshot {
 
     private static String emptyToNull(String s) {
         return (s == null || s.isBlank()) ? null : s;
+    }
+
+    /**
+     * Normalizes a SQL type for comparison: lowercases the type keyword (before
+     * the first parenthesis) but preserves enum/set values, which are case-sensitive.
+     */
+    private static String typeForCompare(String sqlType) {
+        if (sqlType == null) return null;
+        int paren = sqlType.indexOf('(');
+        if (paren < 0) {
+            return sqlType.toLowerCase();
+        }
+        return sqlType.substring(0, paren).toLowerCase() + sqlType.substring(paren);
     }
 
     private static void append(StringBuilder sb, String field, Object a, Object b) {

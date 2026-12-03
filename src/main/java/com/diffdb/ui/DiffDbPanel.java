@@ -39,6 +39,8 @@ public class DiffDbPanel extends JPanel {
             new com.intellij.openapi.ui.ComboBox<>();
     private final com.intellij.openapi.ui.ComboBox<ConnectionConfig> targetCombo =
             new com.intellij.openapi.ui.ComboBox<>();
+    private final com.intellij.openapi.ui.ComboBox<String> mysqlVersionCombo =
+            new com.intellij.openapi.ui.ComboBox<>(new String[]{"MySQL 8.0", "MySQL 5.7"});
 
     private final DiffResultTablePanel diffTablePanel = new DiffResultTablePanel();
     private final MigrationPreviewPanel previewPanel;
@@ -105,6 +107,12 @@ public class DiffDbPanel extends JPanel {
         compareBtn.setMinimumSize(new Dimension(80, 26));
         compareBtn.addActionListener(e -> onCompare());
         toolbar.add(compareBtn);
+        toolbar.add(Box.createRigidArea(new Dimension(8, 0)));
+
+        mysqlVersionCombo.setSelectedItem("MySQL 8.0");
+        mysqlVersionCombo.setMaximumSize(new Dimension(110, 26));
+        mysqlVersionCombo.setPreferredSize(new Dimension(100, 26));
+        toolbar.add(mysqlVersionCombo);
         toolbar.add(Box.createRigidArea(new Dimension(8, 0)));
 
         toolbar.add(Box.createHorizontalGlue());
@@ -250,6 +258,8 @@ public class DiffDbPanel extends JPanel {
             }
             options.setTargetDatabaseType(target.getDatabaseType());
         }
+        String ver = (String) mysqlVersionCombo.getSelectedItem();
+        options.setMysqlMajorVersion(ver != null && ver.contains("5.7") ? 5 : 8);
 
         new Task.Backgroundable(project, "Generating migration SQL", true) {
             private String sql;
